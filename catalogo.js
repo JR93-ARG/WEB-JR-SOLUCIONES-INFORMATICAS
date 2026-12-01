@@ -1,5 +1,5 @@
-// JR Shop — generado 2026-11-30 16:03
-window.JR_VERSION = "2026-11-30 16:03";
+// JR Shop — generado 2026-12-01 16:04
+window.JR_VERSION = "2026-12-01 16:04";
 
 
 const CART_PHONE = "543812235528";
