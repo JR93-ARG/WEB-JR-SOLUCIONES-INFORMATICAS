@@ -205,7 +205,7 @@ function renderCart() {
       return `
       <div class="cart-item">
         <div class="cart-item-info">
-          <div class="cart-item-name">${ii.name}</div>
+          <div class="cart-item-name">${escHtml(ii.name)}</div>
           <div class="cart-item-unit">
             <s>${fmt(ii.price)}</s> → <span style="color:#16a34a;font-weight:700">${fmt(precioDesc)}</span> c/u
             <span style="color:#16a34a;font-size:10px">(${pctI}% off transf.)</span>
@@ -214,10 +214,10 @@ function renderCart() {
         </div>
         <div>
           <div class="cart-qty">
-            <button class="qty-btn" onclick="changeQty('${ii.key}',-1)">−</button>
+            <button class="qty-btn" data-key="${escHtml(ii.key)}" onclick="changeQty(this.dataset.key,-1)">−</button>
             <span class="qty-num">${ii.qty}</span>
-            <button class="qty-btn" onclick="changeQty('${ii.key}',+1)">+</button>
-            <button class="qty-del" onclick="removeItem('${ii.key}')" title="Eliminar">✕</button>
+            <button class="qty-btn" data-key="${escHtml(ii.key)}" onclick="changeQty(this.dataset.key,+1)">+</button>
+            <button class="qty-del" data-key="${escHtml(ii.key)}" onclick="removeItem(this.dataset.key)" title="Eliminar">✕</button>
           </div>
         </div>
       </div>`;
@@ -325,13 +325,13 @@ function renderSugCard(p, contenedor) {
   const div = document.createElement("div");
   div.className = "sug-card";
   div.innerHTML = `
-    ${p.imgUrl ? `<img src="${p.imgUrl}" alt="${p.name}" onerror="imgFallback(this)"><div class="no-img" style="display:none;width:44px;height:44px;background:#f5f5f7;border-radius:6px"></div>` : `<div class="no-img" style="width:44px;height:44px;background:#f5f5f7;border-radius:6px"></div>`}
+    ${p.imgUrl ? `<img src="${escHtml(p.imgUrl)}" alt="${escHtml(p.name)}" onerror="imgFallback(this)"><div class="no-img" style="display:none;width:44px;height:44px;background:#f5f5f7;border-radius:6px"></div>` : `<div class="no-img" style="width:44px;height:44px;background:#f5f5f7;border-radius:6px"></div>`}
     <div class="sug-card-info">
-      <div class="sug-card-name">${p.name}</div>
+      <div class="sug-card-name">${escHtml(p.name)}</div>
       <div class="sug-card-precio">${fmt(p.precio)}</div>
       <div class="sug-card-tag">${p.reqMin ? "Compra combinada" : "✓ Disponible desde 1 unidad"}</div>
     </div>
-    <button class="sug-add" onclick="agregarDesdeIndice('${p.id}')">+ Agregar</button>`;
+    <button class="sug-add" data-id="${escHtml(p.id)}" onclick="agregarDesdeIndice(this.dataset.id)">+ Agregar</button>`;
   document.getElementById(contenedor).appendChild(div);
 }
 
@@ -493,7 +493,7 @@ function irAStep(n) {
 function construirResumen() {
   const total = cart.reduce((s,i)=>s+i.price*i.qty,0);
   document.getElementById("orderLines").innerHTML = cart.map(i =>
-    `<div class="order-line"><span>${i.qty}x ${i.name}</span><span>${fmt(i.price*i.qty)}</span></div>`
+    `<div class="order-line"><span>${i.qty}x ${escHtml(i.name)}</span><span>${fmt(i.price*i.qty)}</span></div>`
   ).join("");
   document.getElementById("orderTotalAmt").textContent = fmt(total);
 }
