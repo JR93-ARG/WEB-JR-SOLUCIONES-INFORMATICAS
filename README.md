@@ -17,11 +17,11 @@ Es **la salida publicada**: casi todo se genera solo desde el repo
 | `img/`, `og/` | Fotos de productos y de vista previa | Generadas |
 | `seguimiento.html` | El cliente sigue su pedido con `?pedido=WEB-0000` | Manual |
 | `comprobante/` | Página para ver/adjuntar el comprobante de pago (`?p=WEB-0000`) | Manual |
-| `panel/` | **Panel de administración** (`/panel/`): pedidos, CRM, estadísticas, productos, precios, config | Manual — **sí se edita acá** |
+| `panel/` | **Panel de administración** (`/panel/`): pedidos, CRM, estadísticas, productos, precios, config | Se pisa solo desde `jrrailway/marcas/sitio-base/panel` en cada publicación — **se edita allá, no acá** |
 | `logo.png`, `og-image.jpg`, `CNAME` | Identidad del sitio y dominio | Manual |
 
 El actualizador solo toca `index.html`, `catalogo.*`, `productos.json`, `seguimiento.html`, `p/`, `img/` y `og/`
-(y borra de `p/`, `img/` y `og/` lo que ya no existe). **`panel/` y `comprobante/` no se tocan.**
+(y borra de `p/`, `img/` y `og/` lo que ya no existe). **`panel/`, `comprobante/`, `c/` (categorías), `sitemap.xml` y `robots.txt` también los genera el actualizador** (el panel y el comprobante salen de `jrrailway/marcas/sitio-base/`).
 
 ## Panel (`panel/`)
 
