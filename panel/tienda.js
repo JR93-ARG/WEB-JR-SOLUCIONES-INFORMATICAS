@@ -1,5 +1,5 @@
 /* ───────────────────────────────────────────────────────────────
-   tienda.js — Qué hace la gente en la tienda (jrshop.com.ar)
+   tienda.js — Qué hace la gente en la tienda online
    Pantalla del panel: visitas, carrito, pasos del pedido, medios de pago,
    productos, búsquedas y de dónde llegan. Los datos salen de /panel/tienda/resumen.
    Usa los estilos de crm.js (tarjetas, KPIs, barras): se carga después de él.
@@ -112,7 +112,7 @@
     const cab = `
       <div class="crm-cab"><div><div class="crm-kick">TIENDA / COMPORTAMIENTO</div>
         <h1 class="crm-h1">Qué hace la gente en la tienda</h1>
-        <p class="crm-sub">Quién entra, qué mira, qué agrega al carrito y hasta dónde llega en el pedido. Solo jrshop.com.ar.</p></div>
+        <p class="crm-sub">Quién entra, qué mira, qué agrega al carrito y hasta dónde llega en el pedido. Solo www.jrshop.com.ar.</p></div>
         <div class="crm-acc"><div class="k-seg" role="group" aria-label="Período">${RANGOS.map(([c, n]) =>
           `<button data-rango-t="${c}" class="${r.rango === c ? "on" : ""}">${n}</button>`).join("")}</div></div></div>`;
 

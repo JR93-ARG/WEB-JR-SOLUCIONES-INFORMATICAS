@@ -1,5 +1,6 @@
-// JR Shop — generado 2026-12-01 16:04
-window.JR_VERSION = "2026-12-01 16:04";
+// JR Soluciones Informáticas — generado 2026-12-02 13:05
+window.JR_VERSION = "2026-12-02 13:05";
+window.MARCA = window.MARCA || {"nombre":"JR Soluciones Informáticas","nombre_corto":"JR Shop","sitio":"https://www.jrshop.com.ar","whatsapp":"543812235528","whatsapp_ver":"381 223 5528","alias":"JR93ARG","link_mp":"https://link.mercadopago.com.ar/jr93","prefijo":"JR-"};
 
 
 const CART_PHONE = "543812235528";
@@ -26,7 +27,19 @@ const ZONAS = {
 const ORIGEN_LAT = -26.7287;
 const ORIGEN_LNG = -65.2774;
 
-let cart        = JSON.parse(sessionStorage.getItem("jrCart") || "[]");
+// El carrito se guarda en localStorage (sobrevive al cerrar la pestaña) por 7 días.
+// Se valida lo leído: si no es una lista de productos, se descarta.
+const CART_KEY = "jrCart", CART_DIAS = 7;
+function leerCarrito() {
+  try {
+    var raw = localStorage.getItem(CART_KEY) || sessionStorage.getItem(CART_KEY);
+    if (!raw) return [];
+    var d = JSON.parse(raw), items = Array.isArray(d) ? d : d && d.items;
+    if (d && d.t && Date.now() - d.t > CART_DIAS * 86400000) return [];
+    return Array.isArray(items) ? items.filter(function(i) { return i && typeof i === "object"; }) : [];
+  } catch (e) { return []; }
+}
+let cart        = leerCarrito();
 let zonaActual  = null;
 let costoEnvio  = 0;
 let kmDetectado = null;
@@ -34,7 +47,10 @@ let compraDirectaActiva = false;
 let carritoAnteriorCompraDirecta = [];
 let pedidoConfirmado = false;
 
-function saveCart() { sessionStorage.setItem("jrCart", JSON.stringify(cart)); renderCart(); }
+function saveCart() {
+  try { localStorage.setItem(CART_KEY, JSON.stringify({ t: Date.now(), items: cart })); } catch (e) {}
+  renderCart();
+}
 
 function comprarAhora(btn) {
   carritoAnteriorCompraDirecta = cart.map(function(item) {
@@ -259,7 +275,7 @@ document.getElementById("btnShareCart").addEventListener("click", () => {
   const lineas = cart.map(i => `  • ${i.qty}x ${i.name}  =>  ${fmt(i.price*i.qty)}`).join("\n");
   const total  = cart.reduce((s,i)=>s+i.price*i.qty,0);
   const msg    = [
-    "*Lista de productos - JR Soluciones Informáticas*",
+    "*Lista de productos - " + "JR Soluciones Informáticas" + "*",
     "",
     lineas,
     "",
@@ -852,7 +868,7 @@ function habilitarConfirmacionMP() {
 }
 
 document.getElementById("btnCopyAlias").addEventListener("click", () => {
-  navigator.clipboard.writeText("JR93ARG").then(() => {
+  navigator.clipboard.writeText((document.getElementById("aliasTransferencia")||{}).textContent || "JR93ARG").then(() => {
     const b=document.getElementById("btnCopyAlias");
     b.textContent="✓ Copiado"; setTimeout(()=>b.textContent="Copiar",1500);
   });
@@ -908,7 +924,7 @@ document.getElementById("btnEnviar").addEventListener("click", async () => {
 
     const lineas = cart.map(i => `  - ${i.qty}x ${limpiarTexto(i.name)}  =>  ${fmt(i.price*i.qty)}`).join("\n");
     const msg = [
-      "*Nuevo pedido - JR Soluciones Informaticas*","",
+      "*Nuevo pedido - " + "JR Soluciones Informáticas" + "*","",
       `Cliente:  ${nombre}`,`DNI:      ${dni}`,`Telefono: ${tel}`,`Entrega:  ${direccion}`,
       notas?`Notas:    ${notas}`:null,"",
       "*Productos:*", lineas,"",
@@ -966,7 +982,7 @@ document.getElementById("btnEnviar").addEventListener("click", async () => {
           };
           linkEl.querySelector(".tracking-wa").onclick = function() {
             var msgWA = encodeURIComponent(
-            "Hola " + nombre.split(" ")[0] + "! Tu pedido " + nroPedido + " fue registrado en JR Soluciones Informaticas.\n\n" +
+            "Hola " + nombre.split(" ")[0] + "! Tu pedido " + nroPedido + " fue registrado en " + "JR Soluciones Informáticas" + ".\n\n" +
             "Segui el estado de tu compra en:\n" + linkTracking + "\n\n" +
             "Total: " + fmt(totalFinal) + "\n" +
             "Cuando transfieras, envianos el comprobante desde aca:\n" +
@@ -1155,7 +1171,9 @@ const searchInput = document.getElementById("buscarMobile")
       const s = document.getElementById(sid);
       if (s && s !== el) s.value = q;
     });
-    filtrar();
+    // Debounce: espera 150 ms sin tipear antes de filtrar (con miles de productos, evita trabarse)
+    clearTimeout(window._filtrarTimer);
+    window._filtrarTimer = setTimeout(filtrar, 150);
   });
 });
 
@@ -1315,7 +1333,7 @@ function togglePrecioMenu() {
   if (c) c.classList.remove("open");
 }
 
-if (searchInput) searchInput.addEventListener("input", filtrar);
+
 
 // "Ver más" y carga automática al llegar al final de la tanda
 (function () {
@@ -1563,7 +1581,7 @@ function abrirProducto(dataStr) {
   if (metaEl) {
     metaEl.innerHTML = '<span>Codigo: <strong>' + codigoInterno(p.id) + '</strong></span>'
       + '<span class="prod-meta-sep"></span>'
-      + '<span>Vendido por <strong>JR Shop</strong></span>';
+      + '<span>Vendido por <strong>' + "JR Shop" + '</strong></span>';
   }
 
   // Cuotas
@@ -1724,6 +1742,31 @@ function abrirProducto(dataStr) {
     };
     menu.onclick = function (ev) { ev.stopPropagation(); };
     document.getElementById("shWa").onclick = cerrarMenu;
+
+    // "Foto + link": comparte la imagen del producto con el texto como descripción
+    // (en WhatsApp el texto queda de pie de foto y el link se puede tocar).
+    // La foto se baja de antemano: el navegador exige que compartir arranque
+    // directo del toque, sin esperas en el medio. Solo aparece donde el
+    // navegador deja compartir archivos (celulares); en la compu queda lo de siempre.
+    var btnFoto = document.getElementById("shFoto");
+    var archivoFoto = null;
+    btnFoto.style.display = "none";
+    if (navigator.share && navigator.canShare && p.imgUrl) {
+      fetch(p.imgUrl).then(function (r) { return r.ok ? r.blob() : Promise.reject(); }).then(function (blob) {
+        if (!/^image[/]/.test(blob.type)) return;
+        var ext = blob.type.indexOf("png") > -1 ? "png" : blob.type.indexOf("webp") > -1 ? "webp" : "jpg";
+        var f = new File([blob], "producto." + ext, { type: blob.type });
+        if (navigator.canShare({ files: [f] })) { archivoFoto = f; btnFoto.style.display = ""; }
+      }).catch(function () {});
+    }
+    btnFoto.onclick = function () {
+      if (!archivoFoto) return;
+      cerrarMenu();
+      navigator.share({ files: [archivoFoto], text: textoWa }).catch(function (e) {
+        if (e && e.name === "AbortError") return;      // el usuario cerró el menú de compartir
+        window.open("https://wa.me/?text=" + encodeURIComponent(textoWa), "_blank");
+      });
+    };
     document.getElementById("shCopiar").onclick = function () {
       var listo = function () {
         txtCopiar.textContent = "¡Link copiado!";
@@ -1826,6 +1869,16 @@ document.getElementById("prodOverlay").addEventListener("click", function(e) {
 });
 
 renderMasVistos();
+
+// Abrir una categoría si la URL tiene ?cat= (viene de las páginas c/<categoria>/)
+(function() {
+  var cat = new URLSearchParams(window.location.search).get("cat");
+  if (!cat) return;
+  var items = document.querySelectorAll(".cat-dropdown-item");
+  for (var i = 0; i < items.length; i++) {
+    if (items[i].getAttribute("data-cat") === cat) { seleccionarCat(cat, items[i]); return; }
+  }
+})();
 
 // Abrir modal si la URL tiene ?id= (viene de link compartido por WhatsApp)
 (function() {
@@ -2160,6 +2213,10 @@ function renderDestacados() {
     if (seleccion.length < 4) {
       var yaEstan = {};
       seleccion.forEach(function(p) { yaEstan[p.id] = 1; });
+      // También se saltean los que ya se ven en Novedades (misma tarjeta repetida)
+      document.querySelectorAll(".novedades-wrap .card").forEach(function(c) {
+        try { yaEstan[JSON.parse(decodeURIComponent(escape(atob(c.dataset.prod)))).id] = 1; } catch (e) {}
+      });
       var extra = idx
         .filter(function(p) { return p.precio > 0 && !yaEstan[p.id]; })
         .slice(0, LIMITE - seleccion.length);
@@ -2348,7 +2405,7 @@ function renderCredito() {
     }).catch(function(){});
 
     var msg = encodeURIComponent(
-      "SOLICITUD DE FINANCIACION - JR Soluciones" +
+      "SOLICITUD DE FINANCIACION - " + "JR Soluciones Informáticas" +
       " | Producto: " + creditoNombre +
       " | Precio lista: " + fmtC(creditoPrecio) +
       " | Anticipo: " + fmtC(r.anticipo) +

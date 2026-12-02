@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="es">
 <!-- SEGUIMIENTO DE PEDIDO — página pública a la que llega el cliente con ?pedido=WEB-0000.
-     Consulta el estado a la API de Railway (GET /pedido-publico/<nro>). -->
+     Consulta el estado a la API de Railway (GET /pedido-publico/<nro>).
+     Se genera desde jrrailway/marcas/sitio-base/: no editar en el repo del sitio. -->
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>Seguimiento de pedido — JR Soluciones Informáticas</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -135,12 +137,12 @@
 <div class="container">
   <div id="app"><div class="loading">⏳ Cargando estado del pedido...</div></div>
   <div class="footer">
-    JR Soluciones Informáticas · Tucumán, Argentina · <a href="https://www.jrshop.com.ar" style="color:#aaa">jrshop.com.ar</a>
+    JR Soluciones Informáticas · Tucumán, Argentina · <a href="https://www.jrshop.com.ar" style="color:#aaa">www.jrshop.com.ar</a>
   </div>
 </div>
 
 <script>
-// Para usar dominio propio: cambiar SOLO esta linea por "https://jrshop.site"
+// La completa sincronizar.js con la API de marca.json
 const API = "https://jrrailway-production.up.railway.app";
 
 const ESTADOS = [

@@ -1,6 +1,6 @@
 /* ───────────────────────────────────────────────────────────────
    crm.js — CRM comercial del panel
-   Diseño: el del lienzo "CRM JR Soluciones", con los verdes del panel.
+   Diseño: el del CRM de la tienda, con los colores del panel.
    Usa lo que ya tiene el panel: $, esc, plata, fecha, api, abrirModal,
    cerrarModal, avisar, waLink.
    Pestañas: Panel comercial · Pipeline · Contactos · Actividades ·
@@ -23,7 +23,7 @@
   const TIPOS_OP = { venta: "Venta" };
   const TIPOS_CONTACTO = { cliente: "Cliente", interesado: "Interesado", empresa: "Empresa" };
   const ORIGENES = { whatsapp: "WhatsApp", mostrador: "Mostrador", instagram: "Instagram",
-                     jrshop: "jrshop.com.ar", referido: "Referido", otro: "Otro" };
+                     jrshop: "Tienda online", referido: "Referido", otro: "Otro" };
   const TIPOS_ACT = { llamada: "Llamada", whatsapp: "WhatsApp", presupuesto: "Presupuesto", entrega: "Entrega" };
   const TIPOS_ITEM = { producto: "Producto" };
   const ESTADOS_PRE = { borrador: "Borrador", enviado: "Enviado", visto: "Visto", aceptado: "Aceptado", rechazado: "Rechazado" };

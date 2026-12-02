@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /panel/
+Disallow: /comprobante/
+Allow: /
+
+Sitemap: https://www.jrshop.com.ar/sitemap.xml

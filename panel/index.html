@@ -3,12 +3,18 @@
 <!--
   PANEL DE ADMINISTRACIÓN — JR Shop  (www.jrshop.com.ar/panel/)
 
+  ⚠ ESTE ARCHIVO SE GENERA. La fuente está en el repo jrrailway:
+    marcas/sitio-base/panel/   → cada actualización la copia al sitio, completando
+    los marcadores (nombre, dominio, API, WhatsApp...) y los colores de la tienda
+    con los datos de marcas/<tienda>/marca.json. Los cambios hechos directo en el repo del sitio
+    se pierden en la próxima actualización.
+
   Aplicación de una sola página. Se compone de:
     · index.html  (este archivo)  estilos, estructura de pantallas y la lógica general
     · crm.js      pantalla CRM de ventas (se carga al final)
     · tienda.js   pantalla "Estadísticas" de la tienda (se carga al final)
 
-  Habla con la API de Railway (repo jrrailway → api/panel_api.py, crm_api.py,
+  Habla con la API de Railway (jrrailway → api/panel_api.py, crm_api.py,
   tienda_api.py) usando un token de sesión en el encabezado X-Panel-Token.
 
   ESTRUCTURA DE ESTE ARCHIVO
@@ -16,20 +22,19 @@
     <body>             una <section id="sec-…"> por pantalla
     <script>           funciones agrupadas con títulos "// ── Nombre ──":
                        Utilidades · Login · Navegación (SECCIONES, pintarNav, irA) ·
-                       Pedidos · Productos · Promociones · Mensajes · Medios de pago ·
-                       Zonas de envío · Configuración · Precios · Placas · Clientes ·
-                       Auditoría · Arranque
+                       Pedidos · Productos (incluye productos propios) · Promociones ·
+                       Mensajes · Medios de pago · Zonas de envío · Configuración ·
+                       Precios y categorías · Placas · Clientes · Auditoría · Arranque
 
   PARA AGREGAR UNA PANTALLA NUEVA
     1) sumarla al array SECCIONES (id, nombre, grupo, ícono)
     2) crear su <section id="sec-ID">
     3) registrar su función de carga en irA()
-  OJO: este repo recibe actualizaciones automáticas del generador para el sitio
-  público, pero NO toca la carpeta panel/: los cambios acá se mantienen.
 -->
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="robots" content="noindex, nofollow">
 <title>Panel — JR Shop</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -61,6 +66,7 @@ body.dentro #login{display:none}
 body:not(.dentro) #app{display:none}
 .login-caja{background:var(--blanco);border-radius:16px;padding:32px 26px;width:100%;max-width:360px;
   box-shadow:0 4px 24px rgba(30,27,48,.08)}
+.login-logo-img{width:96px;height:96px;display:block;margin:0 auto 10px;border-radius:50%}
 .login-logo{width:52px;height:52px;background:var(--marca);border-radius:12px;
   display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:17px;margin:0 auto 16px}
 .login-caja h1{font-size:19px;font-weight:700;text-align:center;margin-bottom:4px}
@@ -93,6 +99,11 @@ input[type=color]{width:52px;height:38px;padding:3px;border:1.5px solid var(--li
 .btn-sec{background:var(--blanco);color:var(--texto);border:1.5px solid var(--linea)}
 .btn-sec:hover{background:var(--fondo)}
 .btn-chico{padding:7px 14px;font-size:13px;border-radius:8px}
+.prod-acciones{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}
+.prod-pub-estado{font-size:12px;color:var(--gris,#6b7280)}
+.foto-prev{display:flex;gap:12px;align-items:center}
+.foto-prev img{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--linea)}
+.btn-baja{background:none;border:none;color:#dc2626;font-size:13px;font-weight:600;cursor:pointer;margin-top:10px;padding:0}
 .btn-rojo{background:var(--rojo)}
 .btn-rojo:hover{background:#b91c1c}
 
@@ -307,7 +318,7 @@ main{max-width:920px;margin:0 auto;padding:14px 13px 40px}
 
 <div id="login">
   <div class="login-caja">
-    <div class="login-logo">JR</div>
+    <img class="login-logo-img" src="/logo.png" alt="JR Soluciones Informáticas" width="96" height="96" onerror="this.outerHTML='<div class=&quot;login-logo&quot;>JR</div>'">
     <h1>Panel de administración</h1>
     <p>Ingresá con tu usuario</p>
     <div id="loginError" class="error oculto"></div>
@@ -351,7 +362,12 @@ main{max-width:920px;margin:0 auto;padding:14px 13px 40px}
     <!-- Productos -->
     <section class="seccion" id="sec-productos">
       <div class="titulo">Productos</div>
-      <div class="subtitulo">Destacar, ocultar o fijar un precio a mano</div>
+      <div class="subtitulo">Destacar, ocultar o fijar un precio a mano · cargar productos propios</div>
+      <div class="prod-acciones">
+        <button class="btn btn-chico" id="btnNuevoPropio">+ Producto propio</button>
+        <button class="btn btn-sec btn-chico" id="btnPublicar">Publicar cambios ahora</button>
+        <span class="prod-pub-estado" id="pubEstado"></span>
+      </div>
       <div class="chips" id="filtrosProd"></div>
       <div class="buscador">
         <input type="search" id="buscarProd" placeholder="Buscar por nombre o código">
@@ -398,10 +414,11 @@ main{max-width:920px;margin:0 auto;padding:14px 13px 40px}
       </div>
 
       <div class="tarjeta">
-        <div class="tarjeta-tit">Margen por categoría</div>
+        <div class="tarjeta-tit">Categorías: margen y visibilidad</div>
         <div class="fila-det" style="margin-bottom:12px">
-          Vacío usa el margen general. El margen de un producto puntual
-          se edita desde Productos y tiene prioridad.
+          Destildá "Mostrar" para sacar una categoría entera de la tienda.
+          Margen vacío usa el general; el de un producto puntual se edita
+          desde Productos y tiene prioridad.
         </div>
         <div id="listaCatMarkup"><div class="cargando">Cargando…</div></div>
         <button class="btn btn-full" id="btnGuardarMarkups" style="margin-top:14px">
@@ -1241,7 +1258,14 @@ const FILTROS_PROD = [
   { id: "destacados",nombre: "Destacados" },
   { id: "ocultos",   nombre: "Ocultos" },
   { id: "sin_foto",  nombre: "Sin foto" },
+  { id: "propios",   nombre: "Propios" },
 ];
+
+// Mismas categorías que entiende el catálogo (generar.js)
+const CATEGORIAS_TIENDA = ["General", "Celulares", "Computacion", "Accesorios Tecnologia",
+  "Accesorios", "Electronica", "Electrodomesticos", "Cocina", "Hogar", "Iluminacion",
+  "Herramientas", "Bicicletas", "Juguetes", "Salud y Belleza", "Libreria"];
+const STOCKS_TIENDA = [["alto", "En stock"], ["medio", "Stock medio"], ["bajo", "Bajo stock"], ["agotado", "Agotado"]];
 
 function pintarFiltrosProd() {
   $("filtrosProd").innerHTML = FILTROS_PROD
@@ -1258,6 +1282,7 @@ async function cargarProductos() {
     if (buscaProd) q.set("q", buscaProd);
     if (filtroProd === "sin_foto") q.set("sin_foto", "1");
     if (filtroProd === "ocultos")  q.set("ocultos", "1");
+    if (filtroProd === "propios")  q.set("propios", "1");
     const r = await api("/panel/productos?" + q);
     if (!r.ok) throw new Error(r.error || "Error");
 
@@ -1274,10 +1299,11 @@ async function cargarProductos() {
           <div class="item-sub" style="font-weight:600">${esc(p.nombre)}</div>
           <div class="item-det">${esc(p.id)}${p.categoria ? " · " + esc(p.categoria) : ""} · ${p.vistas || 0} vistas</div>
           <div style="margin-top:5px;display:flex;gap:5px;flex-wrap:wrap">
+            ${p.fuente === "P" ? '<span class="badge b-prep">Propio</span>' : ""}
             ${p.destacado ? '<span class="badge b-on">Destacado</span>' : ""}
             ${p.oculto ? '<span class="badge b-canc">Oculto</span>' : ""}
             ${!p.img_bajada ? '<span class="badge b-off">Sin foto</span>' : ""}
-            ${p.precio_manual ? '<span class="badge b-prep">Precio fijo</span>' : ""}
+            ${p.precio_manual && p.fuente !== "P" ? '<span class="badge b-prep">Precio fijo</span>' : ""}
           </div>
         </div>
       </div>`).join("");
@@ -1287,6 +1313,7 @@ async function cargarProductos() {
 }
 
 function editarProducto(id, nombre, datos) {
+  if (datos.fuente === "P") return formularioPropio(datos);
   abrirModal("Editar producto", `
     <div class="campo">
       <label>Nombre</label>
@@ -1326,6 +1353,155 @@ function editarProducto(id, nombre, datos) {
       avisar("avisoModal", e.message, false);
     }
   });
+}
+
+// ── Productos propios ───────────────────────────────────────────
+// La foto se achica en el navegador antes de subirla: una foto de
+// celular pesa 4-8 MB y el catálogo la publica a 800 px igual.
+function achicarFoto(archivo, max = 1400) {
+  return new Promise((ok, mal) => {
+    if (!archivo) return ok(null);
+    if (!/^image\//.test(archivo.type)) return mal(new Error("Elegí una imagen"));
+    const lector = new FileReader();
+    lector.onerror = () => mal(new Error("No se pudo leer la foto"));
+    lector.onload = () => {
+      const img = new Image();
+      img.onerror = () => mal(new Error("La foto no se pudo abrir"));
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        const x = c.getContext("2d");
+        x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+        x.drawImage(img, 0, 0, c.width, c.height);
+        ok(c.toDataURL("image/jpeg", 0.86));
+      };
+      img.src = lector.result;
+    };
+    lector.readAsDataURL(archivo);
+  });
+}
+
+function formularioPropio(datos) {
+  const nuevo = !datos;
+  datos = datos || {};
+  const opcCat = CATEGORIAS_TIENDA.map(c =>
+    `<option${(datos.categoria || "General") === c ? " selected" : ""}>${esc(c)}</option>`).join("");
+  const opcStock = STOCKS_TIENDA.map(([v, t]) =>
+    `<option value="${v}"${(datos.stock || "alto") === v ? " selected" : ""}>${t}</option>`).join("");
+  const fotoActual = datos.img_local ? SITIO + "/" + String(datos.img_local).replace(/^\//, "") : "";
+  abrirModal(nuevo ? "Nuevo producto propio" : "Editar " + (datos.id || ""), `
+    <div class="campo">
+      <label>Foto${nuevo ? " *" : ""}</label>
+      <div class="foto-prev">
+        <img id="ppVista" src="${esc(fotoActual)}" alt="" ${fotoActual ? "" : 'style="display:none"'}>
+        <input type="file" id="ppFoto" accept="image/*">
+      </div>
+      ${nuevo ? "" : '<div class="ayuda">Elegí otra solo si querés reemplazarla</div>'}
+    </div>
+    <div class="campo"><label>Nombre *</label>
+      <input type="text" id="ppNombre" maxlength="300" value="${esc(datos.nombre || "")}"></div>
+    <div class="campo"><label>Precio de venta *</label>
+      <input type="number" id="ppPrecio" min="1" value="${datos.precio_manual || ""}">
+      <div class="ayuda">Es el precio de lista; los descuentos por transferencia se aplican solos</div></div>
+    <div class="campo"><label>Costo (opcional)</label>
+      <input type="number" id="ppCosto" min="1" value="${!nuevo && datos.precio_base && Number(datos.precio_base) !== Number(datos.precio_manual) ? datos.precio_base : ""}">
+      <div class="ayuda">Lo que te cuesta a vos: sirve para ver el margen en los pedidos</div></div>
+    <div class="campo"><label>Categoría</label><select id="ppCategoria">${opcCat}</select></div>
+    <div class="campo"><label>Stock</label><select id="ppStock">${opcStock}</select></div>
+    <div class="campo"><label>Descripción</label>
+      <textarea id="ppDesc" rows="3" maxlength="2000">${esc(datos.descripcion || "")}</textarea></div>
+    <label class="check"><input type="checkbox" id="ppDestacado" ${datos.destacado ? "checked" : ""}>
+      <span>Mostrar en destacados</span></label>
+    ${nuevo ? "" : `<label class="check"><input type="checkbox" id="ppOculto" ${datos.oculto ? "checked" : ""}>
+      <span>Ocultar del catálogo</span></label>
+      <button type="button" class="btn-baja" id="ppBaja">Dar de baja este producto</button>`}
+  `, async () => {
+    const g = $("modalGuardar");
+    try {
+      const nombre = $("ppNombre").value.trim();
+      const precio = Number($("ppPrecio").value);
+      if (!nombre) throw new Error("Falta el nombre");
+      if (!(precio > 0)) throw new Error("Falta el precio");
+      g.disabled = true; g.textContent = "Guardando…";
+      const foto = await achicarFoto($("ppFoto").files[0]);
+      if (nuevo && !foto) throw new Error("Subí una foto: sin foto el producto no se publica");
+      const costo = $("ppCosto").value.trim();
+      const cuerpo = {
+        nombre, categoria: $("ppCategoria").value, stock: $("ppStock").value,
+        descripcion: $("ppDesc").value.trim(), destacado: $("ppDestacado").checked,
+      };
+      let r;
+      if (nuevo) {
+        r = await api("/panel/producto-propio", { method: "POST",
+          body: JSON.stringify({ ...cuerpo, precio, costo: costo === "" ? null : Number(costo), foto }) });
+      } else {
+        r = await api("/panel/producto/" + encodeURIComponent(datos.id), { method: "POST",
+          body: JSON.stringify({ ...cuerpo, precio_manual: precio, markup_pct: null,
+            costo: costo === "" ? precio : Number(costo), oculto: $("ppOculto").checked }) });
+        if (r.ok && foto) {
+          r = await api("/panel/producto/" + encodeURIComponent(datos.id) + "/foto",
+            { method: "POST", body: JSON.stringify({ foto }) });
+        }
+      }
+      if (!r.ok) throw new Error(r.error || "No se pudo guardar");
+      cerrarModal(); cargarProductos();
+      $("pubEstado").textContent = "Guardado. Se publica solo en unos segundos…";
+      seguirPublicacion();
+    } catch (e) {
+      g.disabled = false; g.textContent = "Guardar";
+      avisar("avisoModal", e.message, false);
+    }
+  });
+  $("ppFoto").onchange = async ev => {
+    try {
+      const url = await achicarFoto(ev.target.files[0], 300);
+      if (url) { $("ppVista").src = url; $("ppVista").style.display = ""; }
+    } catch (e) { avisar("avisoModal", e.message, false); }
+  };
+  if (!nuevo) $("ppBaja").onclick = async () => {
+    if (!confirm("¿Dar de baja " + datos.nombre + "? Deja de aparecer en la tienda.")) return;
+    const r = await api("/panel/producto/" + encodeURIComponent(datos.id) + "/baja", { method: "POST" });
+    if (!r.ok) return avisar("avisoModal", r.error || "No se pudo", false);
+    cerrarModal(); cargarProductos();
+  };
+}
+
+// ── Publicar ahora ──────────────────────────────────────────────
+let _pubTimer = null;
+async function publicarAhora() {
+  const b = $("btnPublicar");
+  try {
+    b.disabled = true;
+    const r = await api("/panel/publicar", { method: "POST" });
+    if (!r.ok) throw new Error(r.error || "No se pudo iniciar");
+    $("pubEstado").textContent = "Publicando… tarda uno o dos minutos";
+    seguirPublicacion();
+  } catch (e) {
+    b.disabled = false;
+    $("pubEstado").textContent = e.message;
+  }
+}
+
+function seguirPublicacion() {
+  clearTimeout(_pubTimer);
+  _pubTimer = setTimeout(async () => {
+    try {
+      const r = await api("/panel/publicar");
+      if (r.en_curso) {
+        const ult = (r.log || []).slice(-1)[0] || "";
+        $("pubEstado").textContent = "Publicando… " + ult.replace(/^[▸✓⚠\s]+/, "").slice(0, 70);
+        return seguirPublicacion();
+      }
+      $("btnPublicar").disabled = false;
+      $("pubEstado").textContent = r.resultado
+        ? "✓ Publicado. La tienda se actualiza en un par de minutos."
+        : "No se pudo publicar: " + ((r.log || []).slice(-3).join(" · ") || "error");
+    } catch (e) {
+      $("btnPublicar").disabled = false;
+      $("pubEstado").textContent = e.message;
+    }
+  }, 4000);
 }
 
 // ── Promociones ─────────────────────────────────────────────────
@@ -1714,6 +1890,7 @@ const NOMBRES_GRUPO = {
   negocio: "Datos del negocio", precios: "Precios",
   catalogo: "Catálogo", pedidos: "Pedidos",
   comprobantes: "Comprobantes", general: "General",
+  proveedores: "Proveedores (qué se trae a la tienda)",
 };
 
 async function cargarConfig() {
@@ -1892,6 +2069,9 @@ async function cargarCatMarkup() {
           <div class="fila-nom">${esc(c.nombre || c.slug)}</div>
           <div class="fila-det">${c.productos} producto${c.productos === 1 ? "" : "s"}</div>
         </div>
+        <label class="check" style="margin:0;flex-shrink:0" title="Destildá para ocultar la categoría de la tienda">
+          <input type="checkbox" class="cat-visible" data-slug="${esc(c.slug)}" ${c.visible === false ? "" : "checked"}>
+          <span style="font-size:12px">Mostrar</span></label>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
           <input type="number" class="mk-input" data-slug="${esc(c.slug)}"
             data-nombre="${esc(c.nombre || c.slug)}"
@@ -1917,13 +2097,14 @@ async function guardarMarkups() {
         body: JSON.stringify({
           markup_pct: v === "" ? null : Number(v),
           nombre: el.dataset.nombre,
+          visible: (document.querySelector('.cat-visible[data-slug="' + CSS.escape(el.dataset.slug) + '"]') || {}).checked !== false,
         }),
       });
       if (!r.ok) throw new Error(r.error);
       n++;
     }
     avisar("avisoMarkups",
-      `${n} categorías guardadas. Regenerá el catálogo para que se apliquen.`);
+      `${n} categorías guardadas. La tienda se actualiza sola en uno o dos minutos.`);
   } catch (e) {
     avisar("avisoMarkups", e.message, false);
   } finally {
@@ -2087,7 +2268,7 @@ function textoSobre(hex) {
 }
 
 // El logo del sitio se carga una sola vez y se reusa en todas las placas.
-// Si no está disponible, se dibujan las letras JR como respaldo.
+// Si no está disponible, se dibujan las iniciales como respaldo.
 let logoJR = null, logoIntentado = false;
 async function obtenerLogo() {
   if (logoIntentado) return logoJR;
@@ -2097,11 +2278,11 @@ async function obtenerLogo() {
     logoJR = await cargarImagen(SITIO + ruta);
     if (logoJR) { console.log("[placa] logo cargado de", ruta); break; }
   }
-  if (!logoJR) console.warn("[placa] no se encontró logo.png — se usan las letras JR");
+  if (!logoJR) console.warn("[placa] no se encontró logo.png — se usan las iniciales");
   return logoJR;
 }
 
-// Dibuja el logo real, o el cuadrado con JR si no cargó
+// Dibuja el logo real, o el cuadrado con las iniciales si no cargó
 function dibujarLogo(x, cx, cy, tam, color, radio) {
   if (logoJR) {
     // Fondo blanco redondeado: el logo puede tener transparencia
@@ -2257,7 +2438,7 @@ function dibujarBeneficios(x, ancho, y, h, color) {
   x.font = `800 ${fsTit}px ${TEMA.font}`;
   const w1t = x.measureText("JR Shop").width;
   const w2t = x.measureText("Envíos a").width;
-  const w3t = x.measureText("381 223-5528").width;
+  const w3t = x.measureText("381 223 5528").width;
   x.font = `500 ${fsSub}px ${TEMA.font}`;
   const w1s = x.measureText("www.jrshop.com.ar").width;
   const w2s = x.measureText("todo el país").width;
@@ -2324,7 +2505,7 @@ function dibujarBeneficios(x, ancho, y, h, color) {
 
   x.fillStyle = TEMA.text;
   x.font = `800 ${fsTit}px ${TEMA.font}`;
-  x.fillText("381 223-5528", px, yTit);
+  x.fillText("381 223 5528", px, yTit);
   x.fillStyle = TEMA.text2;
   x.font = `500 ${fsSub}px ${TEMA.font}`;
   x.fillText("Comprá por WhatsApp", px, ySub);
@@ -2683,7 +2864,7 @@ function nombrePlaca() {
   const c = $("lienzoPlaca");
   const t = ($("plTitulo").value.trim() || "placa").toLowerCase()
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-");
-  return `jrshop-${t}-${c.width}x${c.height}.jpg`;
+  return `tienda-${t}-${c.width}x${c.height}.jpg`;
 }
 
 function lienzoABlob() {
@@ -2874,6 +3055,9 @@ $("filtros").addEventListener("click", e => {
   filtroPedido = c.dataset.e;
   pintarFiltrosPedido(); cargarPedidos();
 });
+
+$("btnNuevoPropio").addEventListener("click", () => formularioPropio(null));
+$("btnPublicar").addEventListener("click", publicarAhora);
 
 $("filtrosProd").addEventListener("click", e => {
   const c = e.target.closest(".chip");
