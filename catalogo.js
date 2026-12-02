@@ -1,5 +1,5 @@
-// JR Soluciones Informáticas — generado 2026-12-02 13:05
-window.JR_VERSION = "2026-12-02 13:05";
+// JR Soluciones Informáticas — generado 2026-12-02 14:13
+window.JR_VERSION = "2026-12-02 14:13";
 window.MARCA = window.MARCA || {"nombre":"JR Soluciones Informáticas","nombre_corto":"JR Shop","sitio":"https://www.jrshop.com.ar","whatsapp":"543812235528","whatsapp_ver":"381 223 5528","alias":"JR93ARG","link_mp":"https://link.mercadopago.com.ar/jr93","prefijo":"JR-"};
 
 
@@ -1743,19 +1743,23 @@ function abrirProducto(dataStr) {
     menu.onclick = function (ev) { ev.stopPropagation(); };
     document.getElementById("shWa").onclick = cerrarMenu;
 
-    // "Foto + link": comparte la imagen del producto con el texto como descripción
-    // (en WhatsApp el texto queda de pie de foto y el link se puede tocar).
-    // La foto se baja de antemano: el navegador exige que compartir arranque
-    // directo del toque, sin esperas en el medio. Solo aparece donde el
-    // navegador deja compartir archivos (celulares); en la compu queda lo de siempre.
+    // "Foto + link": comparte una plaquita con la foto del producto, nombre, precio
+    // y la marca, con el texto como descripción (en WhatsApp queda de pie de foto
+    // y el link se puede tocar). La plaquita se dibuja en el propio celular y se
+    // arma de antemano: el navegador exige que compartir arranque directo del
+    // toque, sin esperas en el medio. Solo aparece donde el navegador deja
+    // compartir archivos (celulares); en la compu queda lo de siempre.
     var btnFoto = document.getElementById("shFoto");
     var archivoFoto = null;
     btnFoto.style.display = "none";
-    if (navigator.share && navigator.canShare && p.imgUrl) {
-      fetch(p.imgUrl).then(function (r) { return r.ok ? r.blob() : Promise.reject(); }).then(function (blob) {
-        if (!/^image[/]/.test(blob.type)) return;
-        var ext = blob.type.indexOf("png") > -1 ? "png" : blob.type.indexOf("webp") > -1 ? "webp" : "jpg";
-        var f = new File([blob], "producto." + ext, { type: blob.type });
+    if (navigator.share && navigator.canShare && p.imgUrl && window.createImageBitmap) {
+      var bajar = function (u) { return fetch(u).then(function (r) { return r.ok ? r.blob() : Promise.reject(); }).then(createImageBitmap); };
+      Promise.all([bajar(p.imgUrl), bajar("logo.png")]).then(function (b) {
+        var c = dibujarPlaquita(b[0], b[1], nombreWa, precioTexto);
+        return new Promise(function (ok) { c.toBlob(ok, "image/jpeg", 0.9); });
+      }).then(function (blob) {
+        if (!blob) return;
+        var f = new File([blob], "producto.jpg", { type: "image/jpeg" });
         if (navigator.canShare({ files: [f] })) { archivoFoto = f; btnFoto.style.display = ""; }
       }).catch(function () {});
     }
@@ -1822,6 +1826,74 @@ function abrirProducto(dataStr) {
   // posicion del producto anterior, y el nuevo se abria "cortado".
   var _modal = document.querySelector("#prodOverlay .prod-modal");
   if (_modal) _modal.scrollTop = 0;
+}
+
+// Plaquita para compartir (1080x1080): foto del producto, nombre, precio y marca.
+function dibujarPlaquita(foto, logo, nombre, precio) {
+  var W = 1080, c = document.createElement("canvas");
+  c.width = W; c.height = W;
+  var x = c.getContext("2d");
+  var FUENTE = "'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+  function rr(a, b, w, h, r) {
+    x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r);
+    x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath();
+  }
+  function contener(img, cx, cy, mw, mh) {
+    var k = Math.min(mw / img.width, mh / img.height);
+    x.drawImage(img, cx - img.width * k / 2, cy - img.height * k / 2, img.width * k, img.height * k);
+  }
+  // Fondo y arco de color
+  x.fillStyle = "#e9efe9"; x.fillRect(0, 0, W, W);
+  x.fillStyle = "#d6e4d8"; x.beginPath(); x.arc(120, 1240, 260, 0, 7); x.fill();
+  var g = x.createLinearGradient(700, -200, 1260, 380);
+  g.addColorStop(0, "#22c55e"); g.addColorStop(1, "#15803d");
+  x.fillStyle = g; x.beginPath(); x.arc(900, 180, 380, 0, 7); x.fill();
+  // Logo (alto 84) y etiqueta
+  x.drawImage(logo, 60, 46, logo.width * 84 / logo.height, 84);
+  rr(756, 62, 264, 56, 28); x.fillStyle = "rgba(255,255,255,0.2)"; x.fill();
+  x.strokeStyle = "rgba(255,255,255,0.65)"; x.lineWidth = 2; x.stroke();
+  x.fillStyle = "#fff"; x.font = "600 23px " + FUENTE; x.textAlign = "center"; x.textBaseline = "middle";
+  if ("letterSpacing" in x) x.letterSpacing = "3px";
+  x.fillText("TIENDA ONLINE", 888, 91);
+  if ("letterSpacing" in x) x.letterSpacing = "0px";
+  // Panel blanco con la foto (multiply: el blanco de la foto se funde con el panel)
+  x.save(); x.shadowColor = "rgba(13,42,24,0.22)"; x.shadowBlur = 80; x.shadowOffsetY = 40;
+  var pg = x.createLinearGradient(0, 150, 0, 690); pg.addColorStop(0, "#ffffff"); pg.addColorStop(1, "#f4f7f4");
+  rr(150, 150, 780, 540, 48); x.fillStyle = pg; x.fill(); x.restore();
+  x.save(); rr(150, 150, 780, 540, 48); x.clip();
+  x.globalCompositeOperation = "multiply"; contener(foto, 540, 150 + 235, 420, 410); x.restore();
+  // Tarjeta oscura: nombre, precio, envíos y dirección web
+  x.save(); x.shadowColor = "rgba(13,42,24,0.35)"; x.shadowBlur = 60; x.shadowOffsetY = 30;
+  rr(60, 650, 960, 320, 40); x.fillStyle = "#0d2a18"; x.fill(); x.restore();
+  x.textAlign = "left"; x.textBaseline = "alphabetic"; x.fillStyle = "#fff"; x.font = "700 42px " + FUENTE;
+  var pal = String(nombre).split(" "), lin = [""], i;
+  for (i = 0; i < pal.length; i++) {
+    var t = lin[lin.length - 1] ? lin[lin.length - 1] + " " + pal[i] : pal[i];
+    if (x.measureText(t).width <= 860) lin[lin.length - 1] = t;
+    else if (lin.length < 2) lin.push(pal[i]);
+    else { lin[1] = lin[1] + "..."; while (x.measureText(lin[1]).width > 860 && lin[1].length > 4) lin[1] = lin[1].slice(0, -4) + "..."; break; }
+  }
+  var yN = 712;
+  for (i = 0; i < lin.length; i++) x.fillText(lin[i], 108, yN + i * 46);
+  var yP = lin.length > 1 ? 918 : 872;
+  var num = String(precio).replace(/[^0-9.,]/g, "");
+  x.fillStyle = "#86efac"; x.font = "700 22px " + FUENTE;
+  if ("letterSpacing" in x) x.letterSpacing = "4px";
+  x.fillText("DESDE", 108, yP - 112);
+  if ("letterSpacing" in x) x.letterSpacing = "0px";
+  x.font = "800 52px " + FUENTE; x.fillText("$", 108, yP - 38);
+  x.fillStyle = "#fff"; x.font = "800 104px " + FUENTE; x.fillText(num, 150, yP);
+  x.fillStyle = "#bbf7d0"; x.font = "500 25px " + FUENTE; x.textAlign = "right";
+  x.fillText("Envíos a todo el país", 972, yP - 82);
+  x.save(); x.strokeStyle = "#bbf7d0"; x.lineWidth = 2; x.lineCap = "round"; x.lineJoin = "round";
+  x.translate(972 - x.measureText("Envíos a todo el país").width - 44, yP - 108); x.scale(1.25, 1.25);
+  x.stroke(new Path2D("M1 6h13v10H1zM14 10h4l4 3v3h-8")); x.beginPath(); x.arc(6, 18, 2, 0, 7); x.stroke();
+  x.beginPath(); x.arc(18, 18, 2, 0, 7); x.stroke(); x.restore();
+  x.font = "800 28px " + FUENTE; var dom = "www.jrshop.com.ar".replace("www.", "");
+  var wd = x.measureText(dom).width + 60;
+  rr(972 - wd, yP - 62, wd, 62, 31); x.fillStyle = "#22c55e"; x.fill();
+  x.fillStyle = "#06210f"; x.textBaseline = "middle"; x.fillText(dom, 942, yP - 31);
+  return c;
 }
 
 function cerrarProducto(desdeHistorial) {
