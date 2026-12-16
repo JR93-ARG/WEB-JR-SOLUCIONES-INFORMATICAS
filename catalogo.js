@@ -1,5 +1,5 @@
-// JR Soluciones Informáticas — generado 2026-12-15 16:07
-window.JR_VERSION = "2026-12-15 16:07";
+// JR Soluciones Informáticas — generado 2026-12-16 16:09
+window.JR_VERSION = "2026-12-16 16:09";
 window.MARCA = window.MARCA || {"nombre":"JR Soluciones Informáticas","nombre_corto":"JR Shop","sitio":"https://www.jrshop.com.ar","whatsapp":"543812235528","whatsapp_ver":"381 223 5528","alias":"JR93ARG","link_mp":"https://link.mercadopago.com.ar/jr93","prefijo":"JR-"};
 
 
